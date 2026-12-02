@@ -265,32 +265,78 @@ Je déconseille d'ajouter Redis, Kafka ou Kubernetes : ils n'apportent rien à c
 - [ ] Tests de validation, d'API et de base verts, migration réversible.
 - [ ] Tag `sprint-2-ok`.
 
-## Sprint 3 — Agent unique en texte
+# Sprint 3 — Recherche d’opportunités et préparation de formulaires par la voix
 
-**Objectif.** Un agent LangGraph qui comprend une phrase tapée, choisit le bon outil et prépare l'action, sans voix et sans jamais écrire dans Salesforce lui-même.
+## Objectif
 
-**Comment le faire**
+Permettre à l’utilisateur de rechercher, créer ou modifier une opportunité Salesforce à partir d’une demande vocale. Le système transcrit l’audio, extrait les informations utiles et utilise l’un des deux agents LangGraph. Toute création ou modification exige une confirmation explicite de l’utilisateur.
 
-1. Définir l'état du graphe : messages, champs extraits (compte, montant, date, étape), action en attente, étape courante.
-2. Écrire les six outils avec des arguments Pydantic stricts : `search_account`, `search_opportunity`, `create_opportunity`, `get_opportunity_details`, `update_opportunity`, `analyze_opportunities` (vide pour l'instant). Les outils d'écriture appellent `prepare`, jamais `confirm`.
-3. Rédiger un prompt système court : rôle, langue de réponse, règles (ne jamais inventer un identifiant de compte, demander les champs manquants).
-4. Brancher le checkpointer PostgreSQL de LangGraph pour garder la mémoire de la conversation.
-5. Écrire `llm.py`, une fabrique de modèle pilotée par variable d'environnement (Qwen3.5-4B servi par Ollama dans un conteneur dédié), avec le mode réflexion désactivé (think: false) pour limiter la latence, puis évaluer Qwen3.5-4B et le comparer à qwen3:4b-instruct et à phi4-mini.
-6. Constituer `mlops/datasets/utterances.jsonl` : 30 phrases avec l'intention et les entités attendues, en français, en anglais et en mélange.
+## Workflow
 
-**Comment le tester**
+| Composant | Responsabilité |
+| --- | --- |
+| Bloc audio | Transcrire l’audio en texte. Une transcription saisie manuellement permet de tester le reste du workflow. |
+| Bloc d’extraction | Identifier l’intention (`search`, `create`, `update`) et extraire les champs disponibles, comme le nom de l’opportunité, le compte, le montant, l’étape et la date de clôture. Signaler les champs requis manquants. |
+| Agent de recherche | Rechercher les opportunités avec `search_opportunity` et récupérer les détails avec `get_opportunity_details`. En cas de résultats multiples, demander à l’utilisateur de choisir. Pour une modification, transmettre l’opportunité sélectionnée à l’agent formulaire. |
+| Agent formulaire | Préremplir le formulaire de création ou préparer les modifications d’une opportunité existante. Présenter un récapitulatif et appeler `prepare` pour mettre l’action en attente de confirmation. |
 
-- Tests de l'agent avec un faux modèle qui répond de façon scriptée : on vérifie l'enchaînement `search_account` puis préparation de la création.
-- Test « aucune écriture » : un `FakeCrm` espion constate qu'aucune création n'est appelée tant qu'aucune confirmation n'est passée.
-- Évaluation (script, pas pytest seul) : les 30 phrases passent dans l'agent ; on calcule Intent Accuracy, Entity Extraction Accuracy et Tool Call Accuracy, enregistrées dans MLflow, un run par modèle.
-- Les seuils cibles ne sont pas fixés à l'avance : ce premier run donne la ligne de base.
+## Tâches de la semaine prochaine
 
-**Validation pour passer au sprint 4**
+### 1. Préparer les fichiers JSON de test
 
-- [ ] Les cinq scénarios principaux fonctionnent en ligne de commande avec le modèle choisi.
-- [ ] La ligne de base est enregistrée dans MLflow et le choix du modèle est justifié par des chiffres (réussite, latence, qualité en français).
-- [ ] Choix de Qwen3.5-4B, et plan B si les chiffres sont insuffisants, écrits dans une ADR.
-- [ ] Tag `sprint-3-ok`.
+- [ ] **1.1 — Lister les champs.** Relever les champs déjà utilisés par le connecteur et les formulaires. Pour chaque action, préciser les champs obligatoires, les types et les valeurs autorisées.
+- [ ] **1.2 — Définir les schémas Pydantic.** Valider la demande extraite et les données du formulaire prêt à soumettre. Une demande peut être incomplète au stade de l’extraction.
+- [ ] **1.3 — Créer un jeu d’opportunités fictives.** Inclure deux noms proches afin de tester la sélection parmi plusieurs résultats.
+- [ ] **1.4 — Créer les scénarios JSON.** Pour chaque scénario, noter la phrase d’entrée, l’intention, les champs attendus et la réponse attendue. Couvrir une recherche unique, une recherche vide, une recherche ambiguë, une création incomplète et une modification.
+- [ ] **1.5 — Valider les fichiers.** Charger les scénarios avec les schémas Pydantic et vérifier qu’une valeur de type incorrect est rejetée.
+
+**Livrable** — Un jeu de données fictif et des scénarios JSON réutilisables par toute l’équipe.
+
+### 2. Implémenter l’agent de recherche
+
+- [ ] **2.1 — Vérifier les outils existants.** Repérer les fonctions de recherche et de lecture dans le connecteur CRM. Relever leurs paramètres et leur format de retour.
+- [ ] **2.2 — Brancher la recherche sur les données fictives.** À partir d’un nom transmis dans une demande structurée, retourner les opportunités correspondantes avec leur identifiant.
+- [ ] **2.3 — Gérer le nombre de résultats.** Signaler une recherche vide, afficher les détails d’un résultat unique ou demander à l’utilisateur de choisir parmi plusieurs résultats.
+- [ ] **2.4 — Relier le choix à LangGraph.** Mémoriser l’identifiant choisi pour récupérer les détails ou le transmettre à l’agent formulaire quand celui-ci sera branché.
+- [ ] **2.5 — Vérifier avec le connecteur Salesforce.** Rejouer les cas disponibles en lecture dans l’environnement de test.
+
+**Livrable** — Une recherche démontrable à partir d’une demande textuelle ou structurée, y compris lorsqu’il faut départager plusieurs opportunités.
+
+### 3. Définir la stratégie de file d’attente
+
+- [ ] **3.1 — Choisir l’étape asynchrone.** Partir de la transcription audio comme cas à évaluer et préciser à quel moment le frontend attend un résultat.
+- [ ] **3.2 — Dessiner le parcours d’une demande.** Identifier qui publie la tâche, qui la traite et comment le résultat de transcription revient au frontend ou au workflow.
+- [ ] **3.3 — Définir le message et les statuts.** Prévoir un identifiant de demande et une référence audio pour retrouver son statut, par exemple en attente, en cours, terminée ou échouée.
+- [ ] **3.4 — Décrire les reprises.** Définir quand réessayer une transcription, comment signaler un échec définitif et comment reconnaître une demande déjà traitée.
+- [ ] **3.5 — Documenter le choix technique.** Comparer Kafka et une file de tâches plus simple selon l’infrastructure de l’équipe et le besoin de rejouer les messages. Consigner la décision et ses raisons.
+
+**Livrable** — Une courte note de décision avec le parcours d’une demande, un exemple de message et les règles de reprise.
+
+## Ordre de travail et répartition possible
+
+| Chantier | Démarrage | Dépendance |
+| --- | --- | --- |
+| Scénarios JSON | Dès le début de la semaine | Le premier schéma et quelques opportunités fictives suffisent pour débloquer la recherche. |
+| Agent de recherche | Examiner le connecteur en parallèle, puis brancher les tests | Utilise le schéma et le jeu de données préparés dans le premier chantier. |
+| Stratégie de file d’attente | En parallèle des deux autres chantiers | Peut partir du parcours audio prévu et être affinée après accord sur le format de la demande. |
+
+## Tâches suivantes du sprint
+
+- [ ] **Bloc audio** — Accepter un fichier audio et produire la transcription dans le format convenu.
+- [ ] **Bloc d’extraction** — Transformer la transcription en demande structurée, valider les champs et router la demande vers le bon agent.
+- [ ] **Agent formulaire** — Préparer une création ou une modification, demander les champs manquants et présenter le récapitulatif avant confirmation.
+- [ ] **Intégration** — Tester un parcours complet de recherche, puis un parcours de création et un parcours de modification dans l’environnement de test.
+
+## Tests et évaluation
+
+- Utiliser le checkpointer PostgreSQL de LangGraph pour conserver le contexte de la conversation, l’opportunité sélectionnée et l’action en attente.
+- Vérifier avec un CRM simulé que l’agent formulaire prépare l’action et qu’aucune écriture CRM n’a lieu avant la confirmation de l’utilisateur.
+- Évaluer 30 phrases en français, en anglais et en mélangeant les deux langues. Mesurer la précision de l’intention, de l’extraction des champs et du choix de l’agent ou de l’outil. Enregistrer les résultats dans MLflow pour établir une première référence.
+
+## Point à confirmer avec l’équipe
+
+Préciser ce qui doit être supprimé après une création de test. S’il s’agit de l’opportunité créée, la supprimer dans le CRM de test après vérification de sa création. S’il s’agit du brouillon JSON temporaire, le nettoyer après confirmation de la réussite de l’opération. Conserver les fichiers JSON de test pour rejouer les scénarios.
+
 
 ## Sprint 4 — Fiabilité : confirmation, ambiguïtés, erreurs
 
