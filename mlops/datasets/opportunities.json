@@ -1,0 +1,25 @@
+{
+  "accounts": [
+    {"id": "test-account-atlas", "name": "Atlas Distribution"}
+  ],
+  "opportunities": [
+    {
+      "id": "test-opportunity-standard",
+      "name": "Renouvellement Atlas Standard",
+      "account_id": "test-account-atlas",
+      "account_name": "Atlas Distribution",
+      "amount": "12000.00",
+      "close_date": "2027-06-30",
+      "stage_name": "Qualification"
+    },
+    {
+      "id": "test-opportunity-premium",
+      "name": "Renouvellement Atlas Premium",
+      "account_id": "test-account-atlas",
+      "account_name": "Atlas Distribution",
+      "amount": "18000.00",
+      "close_date": "2027-07-31",
+      "stage_name": "Qualification"
+    }
+  ]
+}
