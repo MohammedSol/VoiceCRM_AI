@@ -1,0 +1,61 @@
+[
+  {
+    "id": "search_unique",
+    "utterance": "Trouve le renouvellement Atlas Premium.",
+    "expected_extraction": {
+      "intent": "search",
+      "fields": {"search_term": "Renouvellement Atlas Premium"}
+    },
+    "expected_result": {
+      "outcome": "show_details",
+      "opportunity_ids": ["test-opportunity-premium"]
+    }
+  },
+  {
+    "id": "search_empty",
+    "utterance": "Cherche l’opportunité Contrat Orion.",
+    "expected_extraction": {
+      "intent": "search",
+      "fields": {"search_term": "Contrat Orion"}
+    },
+    "expected_result": {"outcome": "no_match", "opportunity_ids": []}
+  },
+  {
+    "id": "search_ambiguous",
+    "utterance": "Find the Atlas renewal opportunities.",
+    "expected_extraction": {
+      "intent": "search",
+      "fields": {"search_term": "Renouvellement Atlas"}
+    },
+    "expected_result": {
+      "outcome": "ask_which_opportunity",
+      "opportunity_ids": ["test-opportunity-standard", "test-opportunity-premium"]
+    }
+  },
+  {
+    "id": "create_missing_amount",
+    "utterance": "Crée l’opportunité Nouveau contrat Atlas pour Atlas Distribution, en Qualification, avec une clôture le 15 octobre 2027.",
+    "expected_extraction": {
+      "intent": "create",
+      "fields": {
+        "name": "Nouveau contrat Atlas",
+        "account_name": "Atlas Distribution",
+        "close_date": "2027-10-15",
+        "stage_name": "Qualification"
+      }
+    },
+    "expected_result": {"outcome": "ask_missing_fields", "missing_fields": ["amount"]}
+  },
+  {
+    "id": "update_amount",
+    "utterance": "Mets le montant du renouvellement Atlas Standard à 14 500.",
+    "expected_extraction": {
+      "intent": "update",
+      "fields": {"search_term": "Renouvellement Atlas Standard", "amount": "14500.00"}
+    },
+    "expected_result": {
+      "outcome": "await_confirmation",
+      "opportunity_ids": ["test-opportunity-standard"]
+    }
+  }
+]
