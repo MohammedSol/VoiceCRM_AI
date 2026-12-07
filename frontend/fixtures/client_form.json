@@ -1,0 +1,56 @@
+[
+  {
+    "company": {
+      "name": "Atlas Distribution",
+      "legal_form": "SARL",
+      "industry": "Distribution",
+      "website": "https://atlas-distribution.example.com",
+      "employee_count": 45
+    },
+    "contact": {
+      "first_name": "Nadia",
+      "last_name": "Alaoui",
+      "job_title": "Responsable achats",
+      "email": "nadia.alaoui@example.com",
+      "preferred_contact_channel": "email",
+      "preferred_language": "fr"
+    },
+    "address": {
+      "street": "12, rue des Orangers",
+      "postal_code": "20000",
+      "city": "Casablanca",
+      "country_code": "MA"
+    },
+    "request": {
+      "subject": "Demande d'informations",
+      "message": "Nous souhaitons en savoir plus sur vos services et organiser une démonstration."
+    }
+  },
+  {
+    "company": {
+      "name": "Rivage Logistique",
+      "legal_form": "SARL",
+      "industry": "Transport et logistique",
+      "website": "https://rivage-logistique.example.com",
+      "employee_count": 28
+    },
+    "contact": {
+      "first_name": "Yassine",
+      "last_name": "Bennani",
+      "job_title": "Responsable des opérations",
+      "email": "yassine.bennani@example.com",
+      "preferred_contact_channel": "email",
+      "preferred_language": "fr"
+    },
+    "address": {
+      "street": "18, rue des Ateliers",
+      "postal_code": "90000",
+      "city": "Tanger",
+      "country_code": "MA"
+    },
+    "request": {
+      "subject": "Demande de devis pour 8 utilisateurs",
+      "message": "Bonjour, nous cherchons une solution pour centraliser les demandes de nos clients. Huit personnes utiliseraient l’outil. Pouvez-vous nous envoyer un devis qui distingue le prix de l’abonnement et les frais de mise en place ?"
+    }
+  }
+]
