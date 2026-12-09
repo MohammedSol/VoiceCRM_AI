@@ -130,3 +130,19 @@ class AuditLogRecord(Base):
         default=utc_now,
         server_default=func.now(),
     )
+
+
+class ClientRequestRecord(Base):
+    __tablename__ = "client_requests"
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    payload: Mapped[dict[str, Any]] = mapped_column(_JSON_TYPE, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=utc_now,
+        server_default=func.now(),
+    )
+    kafka_published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    analysis: Mapped[dict[str, Any] | None] = mapped_column(_JSON_TYPE)
+    amount_change: Mapped[dict[str, Any] | None] = mapped_column(_JSON_TYPE)
