@@ -4,7 +4,7 @@ import os
 from collections.abc import AsyncIterator
 from datetime import datetime
 from decimal import Decimal
-from typing import Annotated, Literal
+from typing import TYPE_CHECKING, Annotated, Literal
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -14,6 +14,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db_session
 from app.models.entities import ClientRequestRecord
+
+if TYPE_CHECKING:
+    from crm_connector.salesforce import SalesforceCrm
 
 router = APIRouter(prefix="/v1", tags=["client requests"])
 
@@ -153,11 +156,15 @@ async def get_client_request(
         request_id=record.id,
         status="analyzed" if analysis is not None else "received",
         analysis=analysis,
-        amount_change=record.amount_change,
+        amount_change=(
+            AmountChange.model_validate(record.amount_change)
+            if record.amount_change is not None
+            else None
+        ),
     )
 
 
-async def salesforce_for_changes() -> AsyncIterator:
+async def salesforce_for_changes() -> AsyncIterator["SalesforceCrm"]:
     if os.environ.get("CLIENT_REQUEST_SALESFORCE_WRITES") != "1":
         raise HTTPException(503, "Salesforce modifications are disabled")
     from crm_connector.salesforce import SalesforceCrm, SalesforceSettings

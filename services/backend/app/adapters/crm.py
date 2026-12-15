@@ -49,4 +49,5 @@ class SalesforceCreationCrm:
             stage_name=draft.stage_name,
         )
         async with SalesforceCrm(settings) as crm:
-            return await crm.create_opportunity(opportunity)
+            record_id: str = await crm.create_opportunity(opportunity)
+            return record_id
