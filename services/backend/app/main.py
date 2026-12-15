@@ -7,8 +7,9 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from voicecrm_contracts import CrmPort
 
-from app.adapters.crm import FakeCrm, UnconfiguredCrm
+from app.adapters.crm import FakeCrm, SalesforceCreationCrm, UnconfiguredCrm
 from app.api.health import router as health_router
+from app.api.v1.client_requests import router as client_requests_router
 from app.api.v1.router import router as v1_router
 from app.core.config import settings
 from app.core.logging import configure_logging
@@ -34,6 +35,8 @@ def create_app(crm: CrmPort | None = None) -> FastAPI:
         application.state.crm = crm
     elif settings.crm_driver == "fake":
         application.state.crm = FakeCrm()
+    elif settings.crm_driver == "salesforce":
+        application.state.crm = SalesforceCreationCrm()
     else:
         application.state.crm = UnconfiguredCrm()
 
@@ -45,6 +48,7 @@ def create_app(crm: CrmPort | None = None) -> FastAPI:
         allow_headers=["*"],
     )
     application.include_router(health_router)
+    application.include_router(client_requests_router)
     application.include_router(v1_router)
     return application
 

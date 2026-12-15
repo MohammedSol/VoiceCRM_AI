@@ -1,0 +1,37 @@
+{
+  "search_unique": [
+    ["fr", "Affiche les détails du Renouvellement Atlas Premium."],
+    ["en", "Find the Renouvellement Atlas Premium opportunity."],
+    ["en", "Look up the deal called Renouvellement Atlas Premium."],
+    ["mixed", "Peux-tu look up Renouvellement Atlas Premium ?"],
+    ["mixed", "Show me les détails de Renouvellement Atlas Premium."]
+  ],
+  "search_empty": [
+    ["fr", "Retrouve Contrat Orion dans les opportunités."],
+    ["en", "Look up the opportunity called Contrat Orion."],
+    ["en", "Search the CRM for Contrat Orion."],
+    ["mixed", "Can you chercher Contrat Orion dans le CRM ?"],
+    ["mixed", "Fais un lookup sur Contrat Orion."]
+  ],
+  "search_ambiguous": [
+    ["fr", "Cherche les opportunités Renouvellement Atlas."],
+    ["fr", "Montre-moi les résultats pour Renouvellement Atlas."],
+    ["en", "Search the CRM for opportunities named Renouvellement Atlas."],
+    ["mixed", "Find les opportunités Renouvellement Atlas."],
+    ["mixed", "Cherche Renouvellement Atlas dans les open deals."]
+  ],
+  "create_missing_amount": [
+    ["fr", "Ajoute Nouveau contrat Atlas au compte Atlas Distribution, étape Qualification, clôture le 15 octobre 2027."],
+    ["en", "Create Nouveau contrat Atlas for Atlas Distribution, stage Qualification, closing October 15, 2027."],
+    ["en", "Add a deal named Nouveau contrat Atlas for Atlas Distribution. Stage: Qualification. Close date: 2027-10-15."],
+    ["mixed", "Create Nouveau contrat Atlas pour Atlas Distribution, en Qualification, closing le 15 octobre 2027."],
+    ["mixed", "Ajoute Nouveau contrat Atlas pour Atlas Distribution avec stage Qualification et close date 2027-10-15."]
+  ],
+  "update_amount": [
+    ["fr", "Modifie le montant de Renouvellement Atlas Standard à 14 500."],
+    ["en", "Set the amount for Renouvellement Atlas Standard to 14,500."],
+    ["en", "Update the amount of Renouvellement Atlas Standard to 14500."],
+    ["mixed", "Update le montant de Renouvellement Atlas Standard à 14500."],
+    ["mixed", "Pour Renouvellement Atlas Standard, set the amount à 14 500."]
+  ]
+}

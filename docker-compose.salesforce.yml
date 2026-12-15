@@ -1,0 +1,10 @@
+services:
+  backend:
+    build:
+      args:
+        ENABLE_LANGGRAPH_DEMO: "1"
+    env_file:
+      - ${VOICECRM_SALESFORCE_ENV_FILE:?Set VOICECRM_SALESFORCE_ENV_FILE}
+    environment:
+      CRM_DRIVER: salesforce
+      CLIENT_REQUEST_SALESFORCE_WRITES: "1"

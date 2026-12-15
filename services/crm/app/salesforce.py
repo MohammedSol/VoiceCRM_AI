@@ -12,12 +12,12 @@ from urllib.parse import quote, urlparse
 
 import httpx
 
-from app.errors import (
+from .errors import (
     CrmAuthenticationError,
     CrmNotFoundError,
     CrmRequestError,
 )
-from app.models import Account, Opportunity, OpportunityDraft
+from .models import Account, Opportunity, OpportunityDraft
 
 
 @dataclass(frozen=True)
