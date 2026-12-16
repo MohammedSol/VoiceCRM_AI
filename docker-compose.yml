@@ -1,11 +1,12 @@
 # ============================================================
-# docker-compose.yml — Sprint 0 (backend, PostgreSQL, MLflow, frontend)
+# docker-compose.yml — Sprint 4 (backend, PostgreSQL, MLflow, frontend, voice)
 # ============================================================
 # Ports choisis et vérifiés libres par convention du projet :
 #   8000 → backend FastAPI
 #   5432 → PostgreSQL (interne uniquement)
 #   5050 → MLflow UI
 #   3000 → frontend Next.js
+#   8003 → voice service (interne uniquement)
 # MLflow : stockage local simple (fichiers), voir ADR-002.
 # ============================================================
 
@@ -87,6 +88,32 @@ services:
       timeout: 5s
       retries: 5
       start_period: 30s
+
+  voice:
+    build:
+      context: .
+      dockerfile: services/voice/Dockerfile
+    environment:
+      WHISPER_MODEL: ${WHISPER_MODEL:-small.en}
+      WHISPER_DEVICE: ${WHISPER_DEVICE:-cpu}
+      WHISPER_COMPUTE_TYPE: ${WHISPER_COMPUTE_TYPE:-int8}
+      VOICE_MAX_AUDIO_BYTES: ${VOICE_MAX_AUDIO_BYTES:-10485760}
+      VOICE_MAX_AUDIO_DURATION_SECONDS: ${VOICE_MAX_AUDIO_DURATION_SECONDS:-600}
+      VOICE_TRANSCRIPTION_TIMEOUT_SECONDS: ${VOICE_TRANSCRIPTION_TIMEOUT_SECONDS:-300}
+      PIPER_VOICE: ${PIPER_VOICE:-en_US-lessac-medium}
+      PIPER_MODEL_DIR: /app/piper_models
+      PIPER_MAX_TEXT_LENGTH: ${PIPER_MAX_TEXT_LENGTH:-5000}
+      PIPER_SYNTHESIS_TIMEOUT_SECONDS: ${PIPER_SYNTHESIS_TIMEOUT_SECONDS:-30}
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8003/health')\""]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    # Voice service is internal only - backend proxies /v1/voice/turn
 
 volumes:
   postgres_data:

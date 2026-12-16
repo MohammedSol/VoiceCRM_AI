@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Sprint 5 — Dockerfile squelette (voice STT+TTS, non implémenté)
+# Voice service — local STT
 # Build context: repository root
 FROM python:3.12-slim
 
@@ -9,6 +9,12 @@ COPY services/voice/pyproject.toml services/voice/uv.lock ./
 RUN uv sync --frozen --no-dev
 COPY packages/ /packages/
 COPY services/voice/app/ ./app/
+
+# Download Piper voice models at build time
+RUN mkdir -p /app/piper_models && \
+    pip install --no-cache-dir piper-tts && \
+    python -m piper.download_voices en_US-lessac-medium --output-dir /app/piper_models && \
+    pip uninstall -y piper-tts
 
 RUN adduser --disabled-password --gecos "" appuser && chown -R appuser /app
 USER appuser

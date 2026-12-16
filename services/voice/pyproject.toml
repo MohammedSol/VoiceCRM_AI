@@ -1,7 +1,40 @@
 [project]
 name = "voice"
 version = "0.1.0"
-description = "Add your description here"
+description = "Local speech-to-text service for VoiceCRM"
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "av>=11,<19",
+    "fastapi==0.165.0",
+    "faster-whisper>=1.1,<2",
+    "httpx>=0.28.1",
+    "onnxruntime>=1.20,<2",
+    "piper-tts>=1.2,<2",
+    "python-multipart>=0.0.20,<1",
+    "uvicorn[standard]>=0.54.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28.1",
+    "mypy>=2.4.1",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "ruff>=0.17.5",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+ignore_missing_imports = true

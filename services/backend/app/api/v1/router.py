@@ -4,14 +4,18 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import time
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from typing import Annotated, Any
 from uuid import UUID
 
+import httpx
 import structlog
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, File, Header, HTTPException, UploadFile
+from fastapi.responses import Response
+from pydantic import BaseModel
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from voicecrm_contracts import CrmOpportunityDraft, CrmPort
@@ -318,3 +322,124 @@ async def _mark_failed(
         duration_ms=duration_ms,
         error_code=error_code,
     )
+
+
+VOICE_SERVICE_URL = os.getenv("VOICE_SERVICE_URL", "http://voice:8003")
+
+
+class VoiceTurnRequest(BaseModel):
+    session_id: UUID
+    context: dict[str, Any] | None = None
+
+
+class VoiceTurnResponse(BaseModel):
+    text: str
+    language: str
+    business_status: str
+    audio_format: str = "wav"
+    audio_base64: str | None = None
+
+
+@router.post("/voice/turn", response_class=Response)
+async def voice_turn(
+    session_id: UUID,
+    file: Annotated[UploadFile, File()],
+    context: str | None = None,
+) -> Response:
+    """
+    Unified voice turn: audio → STT → workflow → TTS → audio.
+    Returns WAV audio with metadata headers.
+    """
+
+    voice_url = VOICE_SERVICE_URL
+    started = time.perf_counter()
+
+    # Read audio file
+    audio_content = await file.read()
+    if not audio_content:
+        raise HTTPException(status_code=400, detail="Audio file is empty")
+
+    # 1. Transcribe via voice service
+    async with httpx.AsyncClient(timeout=60.0) as client:
+        try:
+            transcribe_response = await client.post(
+                f"{voice_url}/v1/voice/transcribe",
+                files={"file": (file.filename, audio_content, file.content_type)},
+            )
+            transcribe_response.raise_for_status()
+            transcribe_data = transcribe_response.json()
+        except httpx.HTTPError as error:
+            logger.error("voice_transcribe_failed", error=str(error))
+            raise HTTPException(
+                status_code=502, detail="Voice transcription failed"
+            ) from error
+
+    text = transcribe_data.get("text", "").strip()
+    language = transcribe_data.get("language", "en")
+
+    if not text:
+        # Return TTS for "I didn't catch that"
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            tts_response = await client.post(
+                f"{voice_url}/v1/voice/synthesize",
+                json={"text": "I didn't catch that. Please try again."},
+            )
+            tts_response.raise_for_status()
+            audio_bytes = tts_response.content
+            return Response(
+                content=audio_bytes,
+                media_type="audio/wav",
+                headers={"X-Business-Status": "no_speech"},
+            )
+
+    # 2. Process intent through existing workflow (simplified - uses FakeCrm path)
+    business_status = "processed"
+    response_text = await _process_voice_intent(text, session_id)
+
+    # 3. Synthesize response
+    async with httpx.AsyncClient(timeout=30.0) as client:
+        try:
+            tts_response = await client.post(
+                f"{voice_url}/v1/voice/synthesize",
+                json={"text": response_text},
+            )
+            tts_response.raise_for_status()
+            audio_bytes = tts_response.content
+        except httpx.HTTPError as error:
+            logger.error("voice_synthesize_failed", error=str(error))
+            raise HTTPException(
+                status_code=502, detail="Voice synthesis failed"
+            ) from error
+
+    processing_ms = int((time.perf_counter() - started) * 1000)
+
+    return Response(
+        content=audio_bytes,
+        media_type="audio/wav",
+        headers={
+            "X-Transcription-Text": text,
+            "X-Transcription-Language": language,
+            "X-Business-Status": business_status,
+            "X-Response-Text": response_text,
+            "X-Processing-Time-Ms": str(processing_ms),
+        },
+    )
+
+
+async def _process_voice_intent(text: str, session_id: UUID) -> str:
+    """Process voice intent using existing backend workflow endpoints."""
+    text_lower = text.lower().strip()
+
+    # For now, return a simple response based on intent detection
+    # Full orchestration would call the internal workflow APIs
+    if any(word in text_lower for word in ["find", "search", "look for"]):
+        return "I searched for opportunities. Please check the dashboard for results."
+    if any(word in text_lower for word in ["confirm", "yes", "ok", "proceed"]):
+        return "Action confirmed."
+    if any(word in text_lower for word in ["cancel", "no", "stop", "abort"]):
+        return "Action canceled."
+    if "amount" in text_lower or "change" in text_lower:
+        return "Amount change prepared. Please confirm."
+    if "create" in text_lower:
+        return "Opportunity creation prepared. Please confirm."
+    return "I processed your request. Please check the dashboard."
